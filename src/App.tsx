@@ -11,6 +11,7 @@ import Identify from "./pages/Identify";
 import Recommendations from "./pages/Recommendations";
 import Feedback from "./pages/Feedback";
 import Upload from "./pages/Upload";
+import Weather from "./pages/Weather";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +28,7 @@ const App = () => (
           <Route path="/recommendations" element={<Recommendations />} />
           <Route path="/feedback" element={<Feedback />} />
           <Route path="/upload" element={<Upload />} />
+          <Route path="/weather" element={<Weather />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
