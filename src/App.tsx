@@ -7,6 +7,10 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
+import Identify from "./pages/Identify";
+import Recommendations from "./pages/Recommendations";
+import Feedback from "./pages/Feedback";
+import Upload from "./pages/Upload";
 
 const queryClient = new QueryClient();
 
@@ -19,11 +23,10 @@ const App = () => (
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/about" element={<About />} />
-          {/* These routes will be implemented in future updates */}
-          <Route path="/identify" element={<About />} />
-          <Route path="/recommendations" element={<About />} />
-          <Route path="/feedback" element={<About />} />
-          <Route path="/upload" element={<About />} />
+          <Route path="/identify" element={<Identify />} />
+          <Route path="/recommendations" element={<Recommendations />} />
+          <Route path="/feedback" element={<Feedback />} />
+          <Route path="/upload" element={<Upload />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
