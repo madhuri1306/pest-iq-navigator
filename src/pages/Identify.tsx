@@ -1,5 +1,7 @@
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '@/hooks/use-toast';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Button } from '@/components/ui/button';
@@ -37,8 +39,33 @@ const commonPests = [
 ];
 
 const IdentifyPage = () => {
+  const { toast } = useToast();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('visual');
+  const [selectedPest, setSelectedPest] = useState<number | null>(null);
+
+  // Navigate to recommendations with the selected pest
+  const handleGetRecommendations = (pestName: string) => {
+    toast({
+      title: `${pestName} identified!`,
+      description: "Finding the best control methods for this pest...",
+    });
+    navigate(`/recommendations?pest=${pestName}`);
+  };
+
+  // Handle pest selection
+  const handlePestSelect = (pestId: number) => {
+    setSelectedPest(pestId);
+    const pest = commonPests.find(p => p.id === pestId);
+    
+    if (pest) {
+      toast({
+        title: "Pest Identified",
+        description: `Selected: ${pest.name}`,
+      });
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-soil-50 to-white">
@@ -131,6 +158,40 @@ const IdentifyPage = () => {
                   </div>
                 </div>
               )}
+              
+              {selectedPest && (
+                <div className="glass-card p-6 rounded-xl border border-soil-100 bg-soil-50">
+                  <h3 className="text-lg font-medium mb-3 flex items-center">
+                    <Bug className="mr-2 h-5 w-5 text-soil-700" />
+                    Selected Pest
+                  </h3>
+                  
+                  {(() => {
+                    const pest = commonPests.find(p => p.id === selectedPest);
+                    return pest ? (
+                      <div>
+                        <p className="font-semibold text-soil-800">{pest.name}</p>
+                        <p className="text-sm text-muted-foreground mb-3">{pest.description}</p>
+                        <div className="flex justify-between items-center mt-4">
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => setSelectedPest(null)}
+                          >
+                            Clear
+                          </Button>
+                          <Button 
+                            className="bg-soil-600 hover:bg-soil-700"
+                            onClick={() => handleGetRecommendations(pest.name)}
+                          >
+                            Get Treatment Options
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+              )}
             </div>
             
             <div className="col-span-1 md:col-span-2">
@@ -140,7 +201,13 @@ const IdentifyPage = () => {
                     <h2 className="text-xl font-semibold mb-6">Common Crop Pests</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       {commonPests.map((pest) => (
-                        <div key={pest.id} className="border border-soil-100 rounded-xl overflow-hidden transition-all hover:shadow-glass-card-hover">
+                        <div 
+                          key={pest.id} 
+                          className={`border rounded-xl overflow-hidden transition-all hover:shadow-glass-card-hover cursor-pointer ${
+                            selectedPest === pest.id ? 'border-soil-600 ring-2 ring-soil-200' : 'border-soil-100'
+                          }`}
+                          onClick={() => handlePestSelect(pest.id)}
+                        >
                           <div className="relative">
                             <img src={pest.image} alt={pest.name} className="w-full aspect-video object-cover" />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col justify-end p-4">
@@ -150,9 +217,32 @@ const IdentifyPage = () => {
                           </div>
                           <div className="p-4">
                             <p className="text-sm text-muted-foreground">{pest.description}</p>
-                            <div className="mt-3 flex justify-end">
-                              <Button variant="ghost" size="sm" className="text-soil-700">
+                            <div className="mt-3 flex justify-between">
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-soil-700"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  // Show details modal (not implemented)
+                                  toast({
+                                    title: "Pest Details",
+                                    description: `Viewing detailed information about ${pest.name}`,
+                                  });
+                                }}
+                              >
                                 Details <ArrowRight className="ml-1 h-4 w-4" />
+                              </Button>
+                              
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleGetRecommendations(pest.name);
+                                }}
+                              >
+                                Treat This Pest
                               </Button>
                             </div>
                           </div>
@@ -177,37 +267,136 @@ const IdentifyPage = () => {
                     </div>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                      <Button variant="outline" className="justify-start h-auto py-3 text-left">
+                      <Button 
+                        variant="outline" 
+                        className="justify-start h-auto py-3 text-left"
+                        onClick={() => {
+                          toast({
+                            title: "Damage Pattern Selected",
+                            description: "Analyzing pests that cause chewed leaves...",
+                          });
+                          setTimeout(() => {
+                            setActiveTab('visual');
+                            toast({
+                              title: "Analysis Complete",
+                              description: "Likely pests: Japanese Beetle, Caterpillars",
+                            });
+                          }, 1500);
+                        }}
+                      >
                         <div>
                           <span className="font-medium block">Chewed Leaves</span>
                           <span className="text-sm text-muted-foreground">Irregular holes or notches in leaves</span>
                         </div>
                       </Button>
-                      <Button variant="outline" className="justify-start h-auto py-3 text-left">
+                      <Button 
+                        variant="outline" 
+                        className="justify-start h-auto py-3 text-left"
+                        onClick={() => {
+                          toast({
+                            title: "Damage Pattern Selected",
+                            description: "Analyzing pests that cause skeletonized leaves...",
+                          });
+                          setTimeout(() => {
+                            setActiveTab('visual');
+                            toast({
+                              title: "Analysis Complete",
+                              description: "Likely pests: Japanese Beetle",
+                            });
+                          }, 1500);
+                        }}
+                      >
                         <div>
                           <span className="font-medium block">Skeletonized Leaves</span>
                           <span className="text-sm text-muted-foreground">Leaf tissue eaten, leaving only veins</span>
                         </div>
                       </Button>
-                      <Button variant="outline" className="justify-start h-auto py-3 text-left">
+                      <Button 
+                        variant="outline" 
+                        className="justify-start h-auto py-3 text-left"
+                        onClick={() => {
+                          toast({
+                            title: "Damage Pattern Selected",
+                            description: "Analyzing pests that cause stippled leaves...",
+                          });
+                          setTimeout(() => {
+                            setActiveTab('visual');
+                            setSelectedPest(4); // Spider Mites
+                            toast({
+                              title: "Analysis Complete",
+                              description: "Likely pests: Spider Mites, Aphids",
+                            });
+                          }, 1500);
+                        }}
+                      >
                         <div>
                           <span className="font-medium block">Stippled/Mottled Leaves</span>
                           <span className="text-sm text-muted-foreground">Small light dots or discoloration</span>
                         </div>
                       </Button>
-                      <Button variant="outline" className="justify-start h-auto py-3 text-left">
+                      <Button 
+                        variant="outline" 
+                        className="justify-start h-auto py-3 text-left"
+                        onClick={() => {
+                          toast({
+                            title: "Damage Pattern Selected",
+                            description: "Analyzing pests that cause rolled leaves...",
+                          });
+                          setTimeout(() => {
+                            setActiveTab('visual');
+                            setSelectedPest(1); // Aphids
+                            toast({
+                              title: "Analysis Complete",
+                              description: "Likely pests: Aphids, Leaf Rollers",
+                            });
+                          }, 1500);
+                        }}
+                      >
                         <div>
                           <span className="font-medium block">Rolled/Curled Leaves</span>
                           <span className="text-sm text-muted-foreground">Leaves rolled or curled inward</span>
                         </div>
                       </Button>
-                      <Button variant="outline" className="justify-start h-auto py-3 text-left">
+                      <Button 
+                        variant="outline" 
+                        className="justify-start h-auto py-3 text-left"
+                        onClick={() => {
+                          toast({
+                            title: "Damage Pattern Selected",
+                            description: "Analyzing pests that cause bored stems/fruit...",
+                          });
+                          setTimeout(() => {
+                            setActiveTab('visual');
+                            setSelectedPest(2); // Corn Earworm
+                            toast({
+                              title: "Analysis Complete",
+                              description: "Likely pests: Corn Earworm, Borers",
+                            });
+                          }, 1500);
+                        }}
+                      >
                         <div>
                           <span className="font-medium block">Bored Stems/Fruit</span>
                           <span className="text-sm text-muted-foreground">Holes bored into stems or fruit</span>
                         </div>
                       </Button>
-                      <Button variant="outline" className="justify-start h-auto py-3 text-left">
+                      <Button 
+                        variant="outline" 
+                        className="justify-start h-auto py-3 text-left"
+                        onClick={() => {
+                          toast({
+                            title: "Damage Pattern Selected",
+                            description: "Analyzing pests that cause wilting...",
+                          });
+                          setTimeout(() => {
+                            setActiveTab('visual');
+                            toast({
+                              title: "Analysis Complete",
+                              description: "Likely pests: Root-feeding insects, Stem borers",
+                            });
+                          }, 1500);
+                        }}
+                      >
                         <div>
                           <span className="font-medium block">Wilting Plants</span>
                           <span className="text-sm text-muted-foreground">Plants wilting despite adequate water</span>
@@ -224,7 +413,10 @@ const IdentifyPage = () => {
                         <p className="text-center text-muted-foreground mb-4">
                           For more accurate identification, upload photos of the plant damage
                         </p>
-                        <Button className="bg-soil-600 hover:bg-soil-700">
+                        <Button 
+                          className="bg-soil-600 hover:bg-soil-700"
+                          onClick={() => navigate('/upload')}
+                        >
                           Upload Damage Photos
                         </Button>
                       </div>
@@ -235,16 +427,48 @@ const IdentifyPage = () => {
                 {activeTab === 'search' && (
                   <div>
                     <h2 className="text-xl font-semibold mb-6">Search Pest Database</h2>
-                    <div className="min-h-[400px] flex flex-col items-center justify-center">
-                      <div className="text-center max-w-md">
-                        <SearchCheck size={64} className="mx-auto text-soil-300 mb-6" />
-                        <h3 className="text-xl font-medium mb-2">Advanced Pest Search</h3>
-                        <p className="text-muted-foreground mb-6">
-                          Enter a pest name above to search our comprehensive database of agricultural pests
-                        </p>
-                        <Button className="bg-soil-600 hover:bg-soil-700">Browse All Pests</Button>
+                    
+                    {searchQuery ? (
+                      <div className="space-y-4">
+                        {commonPests
+                          .filter(pest => pest.name.toLowerCase().includes(searchQuery.toLowerCase()))
+                          .map(pest => (
+                            <div 
+                              key={pest.id}
+                              className="p-4 border border-soil-100 rounded-lg hover:bg-soil-50 cursor-pointer"
+                              onClick={() => handlePestSelect(pest.id)}
+                            >
+                              <div className="flex items-center">
+                                <div className="w-16 h-16 rounded bg-soil-100 overflow-hidden mr-4 flex-shrink-0">
+                                  <img src={pest.image} alt={pest.name} className="w-full h-full object-cover" />
+                                </div>
+                                <div>
+                                  <h3 className="font-medium">{pest.name}</h3>
+                                  <p className="text-sm text-muted-foreground">{pest.damageType}</p>
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        }
+                        
+                        {commonPests.filter(pest => pest.name.toLowerCase().includes(searchQuery.toLowerCase())).length === 0 && (
+                          <div className="text-center p-8">
+                            <p className="text-muted-foreground">No pests found matching "{searchQuery}"</p>
+                          </div>
+                        )}
                       </div>
-                    </div>
+                    ) : (
+                      <div className="min-h-[400px] flex flex-col items-center justify-center">
+                        <div className="text-center max-w-md">
+                          <SearchCheck size={64} className="mx-auto text-soil-300 mb-6" />
+                          <h3 className="text-xl font-medium mb-2">Advanced Pest Search</h3>
+                          <p className="text-muted-foreground mb-6">
+                            Enter a pest name above to search our comprehensive database of agricultural pests
+                          </p>
+                          <Button className="bg-soil-600 hover:bg-soil-700">Browse All Pests</Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -261,7 +485,11 @@ const IdentifyPage = () => {
               </p>
               <div className="flex flex-col sm:flex-row items-center gap-4">
                 <Button variant="outline">Contact Our Experts</Button>
-                <Button variant="default" className="bg-soil-600 hover:bg-soil-700">
+                <Button 
+                  variant="default" 
+                  className="bg-soil-600 hover:bg-soil-700"
+                  onClick={() => navigate('/feedback')}
+                >
                   Join Farmer Community
                 </Button>
               </div>

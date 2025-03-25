@@ -1,5 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { Button } from '@/components/ui/button';
@@ -79,11 +81,110 @@ const pesticideRecommendations = [
 ];
 
 const RecommendationsPage = () => {
+  const { toast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [selectedPestType, setSelectedPestType] = useState('All');
   const [selectedProductType, setSelectedProductType] = useState('All');
+  const [effectivenessFilter, setEffectivenessFilter] = useState('');
+  const [environmentalImpact, setEnvironmentalImpact] = useState({
+    lowImpact: false,
+    beeFriendly: false,
+    waterSafe: false
+  });
+  const [applicationMethod, setApplicationMethod] = useState({
+    spray: false,
+    granular: false,
+    soilTreatment: false
+  });
+  const [activeTab, setActiveTab] = useState('recommended');
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   
-  // Filter recommendations (would be more complex in a real app)
-  const filteredRecommendations = pesticideRecommendations;
+  // Get pest information from URL parameters if coming from the Identify page
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const identifiedPest = params.get('pest');
+    
+    if (identifiedPest) {
+      setSelectedPestType(identifiedPest);
+      toast({
+        title: "Pest Identified",
+        description: `Showing recommendations for ${identifiedPest}`,
+      });
+    }
+  }, [location.search, toast]);
+  
+  // Filter recommendations based on selected filters
+  const filteredRecommendations = pesticideRecommendations.filter(product => {
+    // Filter by pest type
+    if (selectedPestType !== 'All' && !product.targetPests.includes(selectedPestType)) {
+      return false;
+    }
+    
+    // Filter by product type
+    if (selectedProductType !== 'All' && product.type !== selectedProductType) {
+      return false;
+    }
+    
+    // Filter by environmental impact
+    if (environmentalImpact.lowImpact && 
+        !(product.environmentalImpact === 'Low' || product.environmentalImpact === 'Very Low')) {
+      return false;
+    }
+    
+    // Filter by application method
+    if ((applicationMethod.spray && product.application !== 'Spray') || 
+        (applicationMethod.granular && product.application !== 'Granular') || 
+        (applicationMethod.soilTreatment && product.application !== 'Soil Treatment')) {
+      if (applicationMethod.spray || applicationMethod.granular || applicationMethod.soilTreatment) {
+        return false;
+      }
+    }
+    
+    return true;
+  });
+
+  // Apply filters
+  const applyFilters = () => {
+    toast({
+      title: "Filters Applied",
+      description: `Showing ${filteredRecommendations.length} matching products`,
+    });
+  };
+  
+  // Handler for viewing product details
+  const viewProductDetails = (productId: number) => {
+    setSelectedProduct(productId);
+    // In a real application, this would navigate to a product detail page
+    toast({
+      title: "Product Details",
+      description: "Viewing detailed information for this product",
+    });
+  };
+  
+  // Handler for submitting feedback
+  const handleFeedbackClick = (productId: number) => {
+    setSelectedProduct(productId);
+    setShowFeedbackModal(true);
+  };
+  
+  // Handler for submitting feedback and redirecting to feedback page
+  const submitQuickFeedback = () => {
+    const product = pesticideRecommendations.find(p => p.id === selectedProduct);
+    if (product) {
+      navigate(`/feedback?product=${product.name}`);
+    }
+  };
+  
+  // Handler for implementing recommendations
+  const implementRecommendation = (productId: number) => {
+    const product = pesticideRecommendations.find(p => p.id === productId);
+    toast({
+      title: "Implementation Guide",
+      description: `Guide for implementing ${product?.name} has been sent to your email`,
+    });
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-br from-leaf-50 via-white to-leaf-50">
@@ -100,9 +201,16 @@ const RecommendationsPage = () => {
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
               Find the most effective and environmentally responsible solutions for your specific pest challenges.
             </p>
+            
+            {selectedPestType !== 'All' && (
+              <div className="mt-4 inline-flex items-center px-3 py-1 rounded-full bg-leaf-200 text-leaf-800">
+                <Bug size={16} className="mr-2" />
+                <span className="font-medium">Targeting: {selectedPestType}</span>
+              </div>
+            )}
           </div>
           
-          <Tabs defaultValue="recommended" className="mb-16">
+          <Tabs defaultValue={activeTab} onValueChange={setActiveTab} className="mb-16">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">
               <TabsList className="bg-leaf-50">
                 <TabsTrigger value="recommended" className="data-[state=active]:bg-leaf-600 data-[state=active]:text-white">
@@ -125,9 +233,14 @@ const RecommendationsPage = () => {
                   Filters
                   <ChevronDown size={16} className="ml-2" />
                 </Button>
-                <Button variant="outline" size="sm" className="flex items-center">
-                  <Settings size={16} className="mr-2" />
-                  Customize
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  className="flex items-center"
+                  onClick={() => navigate('/identify')}
+                >
+                  <Bug size={16} className="mr-2" />
+                  Identify New Pest
                 </Button>
               </div>
             </div>
@@ -154,6 +267,13 @@ const RecommendationsPage = () => {
                         <option value="Caterpillars">Caterpillars</option>
                         <option value="Mites">Mites</option>
                         <option value="Thrips">Thrips</option>
+                        <option value="Whiteflies">Whiteflies</option>
+                        <option value="Mealybugs">Mealybugs</option>
+                        <option value="Scale Insects">Scale Insects</option>
+                        <option value="Borers">Borers</option>
+                        <option value="Grasshoppers">Grasshoppers</option>
+                        <option value="Armyworms">Armyworms</option>
+                        <option value="Weevils">Weevils</option>
                       </select>
                     </div>
                     
@@ -172,18 +292,47 @@ const RecommendationsPage = () => {
                     </div>
                     
                     <div>
+                      <label className="text-sm font-medium block mb-2">Effectiveness</label>
+                      <select 
+                        className="w-full rounded-md border border-leaf-200 p-2 focus:outline-none focus:ring-2 focus:ring-leaf-500"
+                        value={effectivenessFilter}
+                        onChange={(e) => setEffectivenessFilter(e.target.value)}
+                      >
+                        <option value="">Any Effectiveness</option>
+                        <option value="high">High (4.5+)</option>
+                        <option value="medium">Medium (3.5-4.4)</option>
+                        <option value="low">Low (Below 3.5)</option>
+                      </select>
+                    </div>
+                    
+                    <div>
                       <label className="text-sm font-medium block mb-2">Environmental Impact</label>
                       <div className="space-y-2">
                         <label className="flex items-center">
-                          <input type="checkbox" className="rounded text-leaf-600" />
+                          <input 
+                            type="checkbox" 
+                            className="rounded text-leaf-600"
+                            checked={environmentalImpact.lowImpact}
+                            onChange={(e) => setEnvironmentalImpact({...environmentalImpact, lowImpact: e.target.checked})}
+                          />
                           <span className="ml-2 text-sm">Low Impact Only</span>
                         </label>
                         <label className="flex items-center">
-                          <input type="checkbox" className="rounded text-leaf-600" />
+                          <input 
+                            type="checkbox" 
+                            className="rounded text-leaf-600"
+                            checked={environmentalImpact.beeFriendly}
+                            onChange={(e) => setEnvironmentalImpact({...environmentalImpact, beeFriendly: e.target.checked})}
+                          />
                           <span className="ml-2 text-sm">Bee-Friendly</span>
                         </label>
                         <label className="flex items-center">
-                          <input type="checkbox" className="rounded text-leaf-600" />
+                          <input 
+                            type="checkbox" 
+                            className="rounded text-leaf-600"
+                            checked={environmentalImpact.waterSafe}
+                            onChange={(e) => setEnvironmentalImpact({...environmentalImpact, waterSafe: e.target.checked})}
+                          />
                           <span className="ml-2 text-sm">Water Safe</span>
                         </label>
                       </div>
@@ -193,21 +342,39 @@ const RecommendationsPage = () => {
                       <label className="text-sm font-medium block mb-2">Application Method</label>
                       <div className="space-y-2">
                         <label className="flex items-center">
-                          <input type="checkbox" className="rounded text-leaf-600" />
+                          <input 
+                            type="checkbox" 
+                            className="rounded text-leaf-600"
+                            checked={applicationMethod.spray}
+                            onChange={(e) => setApplicationMethod({...applicationMethod, spray: e.target.checked})}
+                          />
                           <span className="ml-2 text-sm">Spray</span>
                         </label>
                         <label className="flex items-center">
-                          <input type="checkbox" className="rounded text-leaf-600" />
+                          <input 
+                            type="checkbox" 
+                            className="rounded text-leaf-600"
+                            checked={applicationMethod.granular}
+                            onChange={(e) => setApplicationMethod({...applicationMethod, granular: e.target.checked})}
+                          />
                           <span className="ml-2 text-sm">Granular</span>
                         </label>
                         <label className="flex items-center">
-                          <input type="checkbox" className="rounded text-leaf-600" />
+                          <input 
+                            type="checkbox" 
+                            className="rounded text-leaf-600"
+                            checked={applicationMethod.soilTreatment}
+                            onChange={(e) => setApplicationMethod({...applicationMethod, soilTreatment: e.target.checked})}
+                          />
                           <span className="ml-2 text-sm">Soil Treatment</span>
                         </label>
                       </div>
                     </div>
                     
-                    <Button className="w-full bg-leaf-600 hover:bg-leaf-700">
+                    <Button 
+                      className="w-full bg-leaf-600 hover:bg-leaf-700"
+                      onClick={applyFilters}
+                    >
                       Apply Filters
                     </Button>
                   </div>
@@ -269,89 +436,128 @@ const RecommendationsPage = () => {
                       </p>
                     </div>
                     
-                    <div className="divide-y divide-leaf-100">
-                      {filteredRecommendations.map((product) => (
-                        <div key={product.id} className="p-6 flex flex-col sm:flex-row items-start gap-6 hover:bg-leaf-50/50 transition-colors">
-                          <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
-                            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
-                          </div>
-                          
-                          <div className="flex-grow">
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                              <h3 className="text-lg font-semibold">{product.name}</h3>
-                              <div className="flex items-center">
-                                <div className="flex">
-                                  {[...Array(5)].map((_, i) => (
-                                    <Star 
-                                      key={i} 
-                                      size={16} 
-                                      className={i < Math.floor(product.effectiveness) 
-                                        ? "fill-amber-400 text-amber-400" 
-                                        : i + 0.5 <= product.effectiveness 
-                                          ? "fill-amber-400/50 text-amber-400" 
-                                          : "text-gray-300"} 
-                                    />
-                                  ))}
+                    {filteredRecommendations.length === 0 ? (
+                      <div className="p-12 text-center">
+                        <Bug size={48} className="mx-auto text-leaf-300 mb-4" />
+                        <h3 className="text-xl font-medium mb-2">No Matching Products</h3>
+                        <p className="text-muted-foreground mb-4">
+                          No products match your current filter selections.
+                        </p>
+                        <Button 
+                          variant="outline" 
+                          onClick={() => {
+                            setSelectedPestType('All');
+                            setSelectedProductType('All');
+                            setEffectivenessFilter('');
+                            setEnvironmentalImpact({lowImpact: false, beeFriendly: false, waterSafe: false});
+                            setApplicationMethod({spray: false, granular: false, soilTreatment: false});
+                            toast({
+                              title: "Filters Reset",
+                              description: "All filters have been cleared",
+                            });
+                          }}
+                        >
+                          Reset Filters
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-leaf-100">
+                        {filteredRecommendations.map((product) => (
+                          <div key={product.id} className="p-6 flex flex-col sm:flex-row items-start gap-6 hover:bg-leaf-50/50 transition-colors">
+                            <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
+                              <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                            </div>
+                            
+                            <div className="flex-grow">
+                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+                                <h3 className="text-lg font-semibold">{product.name}</h3>
+                                <div className="flex items-center">
+                                  <div className="flex">
+                                    {[...Array(5)].map((_, i) => (
+                                      <Star 
+                                        key={i} 
+                                        size={16} 
+                                        className={i < Math.floor(product.effectiveness) 
+                                          ? "fill-amber-400 text-amber-400" 
+                                          : i + 0.5 <= product.effectiveness 
+                                            ? "fill-amber-400/50 text-amber-400" 
+                                            : "text-gray-300"} 
+                                      />
+                                    ))}
+                                  </div>
+                                  <span className="text-sm text-muted-foreground ml-2">
+                                    ({product.reviews} reviews)
+                                  </span>
                                 </div>
-                                <span className="text-sm text-muted-foreground ml-2">
-                                  ({product.reviews} reviews)
+                              </div>
+                              
+                              <div className="flex flex-wrap gap-2 mb-3">
+                                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                                  product.type === 'Organic' 
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
+                                    : product.type === 'Biological'
+                                      ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                                      : 'bg-purple-50 text-purple-700 border-purple-200'
+                                }`}>
+                                  {product.type}
+                                </span>
+                                
+                                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+                                  product.environmentalImpact === 'Low' || product.environmentalImpact === 'Very Low'
+                                    ? 'bg-green-50 text-green-700 border-green-200' 
+                                    : product.environmentalImpact === 'Medium'
+                                      ? 'bg-yellow-50 text-yellow-700 border-yellow-200' 
+                                      : 'bg-red-50 text-red-700 border-red-200'
+                                }`}>
+                                  {product.environmentalImpact} Impact
+                                </span>
+                                
+                                <span className="inline-flex items-center rounded-full bg-gray-50 px-2.5 py-0.5 text-xs font-semibold text-gray-700 border border-gray-200">
+                                  {product.application}
+                                </span>
+                                
+                                <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 border border-blue-200">
+                                  {product.priceRange}
                                 </span>
                               </div>
-                            </div>
-                            
-                            <div className="flex flex-wrap gap-2 mb-3">
-                              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                                product.type === 'Organic' 
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
-                                  : product.type === 'Biological'
-                                    ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                                    : 'bg-purple-50 text-purple-700 border-purple-200'
-                              }`}>
-                                {product.type}
-                              </span>
                               
-                              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-                                product.environmentalImpact === 'Low' || product.environmentalImpact === 'Very Low'
-                                  ? 'bg-green-50 text-green-700 border-green-200' 
-                                  : product.environmentalImpact === 'Medium'
-                                    ? 'bg-yellow-50 text-yellow-700 border-yellow-200' 
-                                    : 'bg-red-50 text-red-700 border-red-200'
-                              }`}>
-                                {product.environmentalImpact} Impact
-                              </span>
+                              <p className="text-sm text-muted-foreground mb-3">
+                                Effective against: {product.targetPests.join(", ")}
+                              </p>
                               
-                              <span className="inline-flex items-center rounded-full bg-gray-50 px-2.5 py-0.5 text-xs font-semibold text-gray-700 border border-gray-200">
-                                {product.application}
-                              </span>
-                              
-                              <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 border border-blue-200">
-                                {product.priceRange}
-                              </span>
-                            </div>
-                            
-                            <p className="text-sm text-muted-foreground mb-3">
-                              Effective against: {product.targetPests.join(", ")}
-                            </p>
-                            
-                            <div className="flex flex-wrap gap-3 mt-3">
-                              <Button size="sm" className="bg-leaf-600 hover:bg-leaf-700">
-                                View Details
-                              </Button>
-                              <Button size="sm" variant="outline">
-                                Compare
-                              </Button>
-                              <Button size="sm" variant="ghost" className="text-leaf-700">
-                                Save
-                              </Button>
+                              <div className="flex flex-wrap gap-3 mt-3">
+                                <Button 
+                                  size="sm" 
+                                  className="bg-leaf-600 hover:bg-leaf-700"
+                                  onClick={() => viewProductDetails(product.id)}
+                                >
+                                  View Details
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => implementRecommendation(product.id)}
+                                >
+                                  Implementation Guide
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="ghost" 
+                                  className="text-leaf-700"
+                                  onClick={() => handleFeedbackClick(product.id)}
+                                >
+                                  Share Feedback
+                                </Button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                     
                     <div className="p-4 bg-leaf-50 border-t border-leaf-100 flex justify-between items-center">
                       <p className="text-sm text-muted-foreground">
-                        Showing 5 of 24 recommended products
+                        Showing {filteredRecommendations.length} of {pesticideRecommendations.length} recommended products
                       </p>
                       <Button variant="outline" size="sm">
                         Load More
@@ -367,7 +573,17 @@ const RecommendationsPage = () => {
                     <p className="text-center text-muted-foreground mb-6 max-w-md">
                       Environmentally friendly pest control solutions that are safe for beneficial insects and wildlife
                     </p>
-                    <Button className="bg-leaf-600 hover:bg-leaf-700">
+                    <Button 
+                      className="bg-leaf-600 hover:bg-leaf-700"
+                      onClick={() => {
+                        setSelectedProductType('Organic');
+                        setActiveTab('recommended');
+                        toast({
+                          title: "Product Type Selected",
+                          description: "Filtered to show only organic products",
+                        });
+                      }}
+                    >
                       Browse Organic Products
                     </Button>
                   </div>
@@ -380,7 +596,17 @@ const RecommendationsPage = () => {
                     <p className="text-center text-muted-foreground mb-6 max-w-md">
                       Traditional chemical solutions for rapid and effective pest control
                     </p>
-                    <Button className="bg-leaf-600 hover:bg-leaf-700">
+                    <Button 
+                      className="bg-leaf-600 hover:bg-leaf-700"
+                      onClick={() => {
+                        setSelectedProductType('Synthetic');
+                        setActiveTab('recommended');
+                        toast({
+                          title: "Product Type Selected",
+                          description: "Filtered to show only conventional products",
+                        });
+                      }}
+                    >
                       Browse Conventional Products
                     </Button>
                   </div>
@@ -393,7 +619,17 @@ const RecommendationsPage = () => {
                     <p className="text-center text-muted-foreground mb-6 max-w-md">
                       Holistic approach combining multiple strategies for sustainable long-term pest control
                     </p>
-                    <Button className="bg-leaf-600 hover:bg-leaf-700">
+                    <Button 
+                      className="bg-leaf-600 hover:bg-leaf-700"
+                      onClick={() => {
+                        setSelectedProductType('Biological');
+                        setActiveTab('recommended');
+                        toast({
+                          title: "Product Type Selected",
+                          description: "Filtered to show biological IPM solutions",
+                        });
+                      }}
+                    >
                       Learn About IPM Solutions
                     </Button>
                   </div>
@@ -496,14 +732,47 @@ const RecommendationsPage = () => {
                 <Button variant="outline" className="mr-3">
                   Download Full Guide
                 </Button>
-                <Button className="bg-leaf-600 hover:bg-leaf-700">
-                  Get Personalized Advice
+                <Button 
+                  className="bg-leaf-600 hover:bg-leaf-700"
+                  onClick={() => navigate('/feedback')}
+                >
+                  Share Your Experience
                 </Button>
               </div>
             </div>
           </div>
         </div>
       </main>
+      
+      {/* Quick Feedback Modal */}
+      {showFeedbackModal && selectedProduct && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6">
+            <h3 className="text-xl font-semibold mb-4">
+              Share Your Experience
+            </h3>
+            <p className="text-muted-foreground mb-4">
+              Have you used {pesticideRecommendations.find(p => p.id === selectedProduct)?.name}? 
+              We'd love to hear about your experience.
+            </p>
+            <div className="flex gap-4 mt-6">
+              <Button 
+                variant="outline" 
+                className="flex-1"
+                onClick={() => setShowFeedbackModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button 
+                className="flex-1 bg-leaf-600 hover:bg-leaf-700"
+                onClick={submitQuickFeedback}
+              >
+                Leave Feedback
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       
       <Footer />
     </div>
