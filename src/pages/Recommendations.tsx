@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Leaf, Star, Shield, BarChart3, Zap, Settings, Filter, ChevronDown,
-  Droplet, CloudRain, Sun, Wind, ThermometerSun, Check
+  Droplet, CloudRain, Sun, Wind, ThermometerSun, Check, Bug
 } from 'lucide-react';
 
 // Sample recommendation data
